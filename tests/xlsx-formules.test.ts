@@ -124,3 +124,21 @@ describe('ecartsDeConcordance', () => {
     expect(() => ecartsDeConcordance({ ...c, calcul: [c.calcul[0], { ...g, lignes: boucle }] })).toThrow(/circulaire/);
   });
 });
+
+describe('valeurs figees (v1.17.0)', () => {
+  const figer = (c: ClasseurCalcul, nom: string, valeur?: number): ClasseurCalcul => ({
+    ...c,
+    calcul: c.calcul.map((g) => ({
+      ...g,
+      lignes: g.lignes.map((l) => (l.nom === nom ? { ...l, formule: undefined, valeur: valeur ?? l.valeur } : l)),
+    })),
+  });
+  it('une ligne sans formule n est pas comparee et sa valeur sert aux suivantes', () => {
+    expect(ecartsDeConcordance(figer(classeurExemple(), 'f_cd'))).toEqual([]);
+  });
+  it('une valeur figee fausse se voit sur les formules qui en dependent', () => {
+    const e = ecartsDeConcordance(figer(classeurExemple(), 'f_cd', 17));
+    expect(e.map((x) => x.nom)).not.toContain('f_cd');
+    expect(e.some((x) => x.nom === 't_plaf')).toBe(true);
+  });
+});

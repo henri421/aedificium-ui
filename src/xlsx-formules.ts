@@ -266,7 +266,7 @@ export interface EcartConcordance {
 export function ecartsDeConcordance(c: ClasseurCalcul, tolerance = 1e-9): EcartConcordance[] {
   const donnees = new Map<string, number>();
   for (const g of c.donnees) for (const l of g.lignes) if (l.nom !== undefined && typeof l.valeur === 'number') donnees.set(l.nom, l.valeur);
-  const lignes = new Map<string, { formule: string }>();
+  const lignes = new Map<string, { formule?: string; valeur: number }>();
   for (const g of c.calcul) for (const l of g.lignes) lignes.set(l.nom, l);
 
   const calculees = new Map<string, number>();
@@ -278,6 +278,7 @@ export function ecartsDeConcordance(c: ClasseurCalcul, tolerance = 1e-9): EcartC
     if (deja !== undefined) return deja;
     const l = lignes.get(nom);
     if (!l) throw new Error(`Concordance : nom inconnu ${nom}.`);
+    if (l.formule === undefined) return l.valeur;
     if (enCours.includes(nom)) throw new Error(`Concordance : formule circulaire ${[...enCours, nom].join(' -> ')}.`);
     enCours.push(nom);
     const v = evaluerFormuleXlsx(l.formule, valeur);
@@ -291,7 +292,7 @@ export function ecartsDeConcordance(c: ClasseurCalcul, tolerance = 1e-9): EcartC
     const obtenu = evaluerFormuleXlsx(formule, valeur);
     if (!(Math.abs(obtenu - attendu) <= tolerance * Math.max(1, Math.abs(attendu)))) ecarts.push({ nom, formule, attendu, obtenu });
   };
-  for (const g of c.calcul) for (const l of g.lignes) comparer(l.nom, l.formule, l.valeur);
+  for (const g of c.calcul) for (const l of g.lignes) if (l.formule !== undefined) comparer(l.nom, l.formule, l.valeur);
   for (const v of c.verifications) {
     comparer(`${v.nom} (sollicitation)`, v.sollicitation, v.valeurSollicitation);
     comparer(`${v.nom} (résistance)`, v.resistance, v.valeurResistance);

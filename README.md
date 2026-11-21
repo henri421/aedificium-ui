@@ -93,6 +93,11 @@ des seules saisies, avec un petit évaluateur aux priorités d'Excel
 (`evaluerFormuleXlsx`). Il rend les lignes dont le résultat diffère de la valeur du noyau.
 Le test de chaque app exige `[]` : l'Excel dit ainsi la même chose que l'app.
 
+**Valeurs figées (v1.17.0).** Une ligne de calcul sans `formule` est le résultat d'un
+calcul itératif (pivot, recherche de cercle, P-delta) : il est écrit comme nombre. Les
+formules qui suivent le lisent, et la concordance ne le compare pas. Un classeur qui en
+contient une a ses données verrouillées, car les changer rendrait la valeur figée périmée.
+
 Sans dépendance : l'archive ZIP est écrite par `src/xlsx.ts`. La référence de rendu est
 la maquette validée le 2026-11-20 (fiche 11.3 de l'étape 11).
 

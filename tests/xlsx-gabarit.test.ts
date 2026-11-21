@@ -503,3 +503,28 @@ describe('verifierGabaritXlsx', () => {
     expect(verifierGabaritXlsx(o).length).toBeGreaterThan(0);
   });
 });
+
+describe('valeurs figees (v1.17.0)', () => {
+  const fige = (): ClasseurCalcul => {
+    const c = classeurExemple();
+    return {
+      ...c,
+      calcul: c.calcul.map((g) => ({ ...g, lignes: g.lignes.map((l) => (l.nom === 'f_cd' ? { ...l, formule: undefined } : l)) })),
+    };
+  };
+  it('une ligne de calcul sans formule est un nombre, verrouille', () => {
+    const l = lu(fige());
+    const c = celluleDuNom(l, 'f_cd');
+    expect(c?.formule).toBeFalsy();
+    expect(Number(c?.valeur)).toBe(20);
+    expect(xf(l, c?.style ?? 0)).not.toContain('locked="0"');
+  });
+  it('les donnees d un classeur a valeur figee sont verrouillees', () => {
+    const l = lu(fige());
+    for (const nom of ['z', 'f_ck', 'A_si']) expect(xf(l, celluleDuNom(l, nom)?.style ?? 0)).not.toContain('locked="0"');
+    expect(xf(l, celluleDuNom(lu(), 'z')?.style ?? 0)).toContain('locked="0"');
+  });
+  it('le gabarit reste conforme', () => {
+    expect(verifierGabaritXlsx(classeurDeCalcul(fige()))).toEqual([]);
+  });
+});

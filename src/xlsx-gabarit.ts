@@ -57,9 +57,14 @@ export interface LigneCalculXlsx {
   grandeur: string;
   symbole: string;
   nom: string;
-  /** Syntaxe Excel en anglais, sans « = », noms definis seulement. */
-  formule: string;
-  /** Valeur du noyau, ecrite en cache. */
+  /**
+   * Syntaxe Excel en anglais, sans « = », noms definis seulement. Absente :
+   * valeur figee du noyau (resultat d'un calcul iteratif, que les formules ne
+   * refont pas). Un classeur qui en contient une a ses donnees verrouillees :
+   * les changer laisserait la valeur figee perimee.
+   */
+  formule?: string;
+  /** Valeur du noyau, ecrite en cache (ou seule, sans formule). */
   valeur: number;
   unite: string;
   /** 3 par defaut. */
@@ -373,7 +378,7 @@ function controler(c: ClasseurCalcul): void {
       decimales(l.decimales);
     }
   }
-  for (const g of c.calcul) for (const l of g.lignes) controlerFormule(l.formule, noms, l.grandeur);
+  for (const g of c.calcul) for (const l of g.lignes) if (l.formule !== undefined) controlerFormule(l.formule, noms, l.grandeur);
   for (const v of c.verifications) {
     controlerFormule(v.sollicitation, noms, v.nom);
     controlerFormule(v.resistance, noms, v.nom);
@@ -499,7 +504,8 @@ function feuilleXml(c: ClasseurCalcul, langue: Langue): { feuille: Feuille; xml:
     f.fusions.push(`A${n}:F${n}`);
   }
 
-  // Donnees.
+  // Donnees. Verrouillees des qu'une valeur du calcul est figee.
+  const figee = c.calcul.some((g) => g.lignes.some((l) => l.formule === undefined));
   const groupesDonnees = c.donnees.filter((g) => g.lignes.length > 0);
   if (groupesDonnees.length > 0) {
     f.reserver(HAUTEUR.bloc + HAUTEUR.ligne + HAUTEUR.groupe + groupesDonnees[0].lignes.length * HAUTEUR.ligne);
@@ -512,8 +518,8 @@ function feuilleXml(c: ClasseurCalcul, langue: Langue): { feuille: Feuille; xml:
         const n = f.suivante;
         const valeur =
           typeof l.valeur === 'number'
-            ? cNombre(`C${n}`, l.valeur, STYLES_SAISIE[decimales(l.decimales)])
-            : cTexte(`C${n}`, l.valeur, S.saisieTexte);
+            ? cNombre(`C${n}`, l.valeur, (figee ? STYLES_CALCUL : STYLES_SAISIE)[decimales(l.decimales)])
+            : cTexte(`C${n}`, l.valeur, figee ? STYLES_CALCUL[0] : S.saisieTexte);
         f.ajouter([
           cTexte(`A${n}`, l.grandeur, S.grandeur),
           cTexte(`B${n}`, l.symbole, S.symbole),
@@ -541,7 +547,9 @@ function feuilleXml(c: ClasseurCalcul, langue: Langue): { feuille: Feuille; xml:
         f.ajouter([
           cTexte(`A${n}`, l.grandeur, S.grandeur),
           cTexte(`B${n}`, l.symbole, S.symbole),
-          cFormule(`C${n}`, l.formule, l.valeur, STYLES_CALCUL[decimales(l.decimales)]),
+          l.formule === undefined
+            ? cNombre(`C${n}`, l.valeur, STYLES_CALCUL[decimales(l.decimales)])
+            : cFormule(`C${n}`, l.formule, l.valeur, STYLES_CALCUL[decimales(l.decimales)]),
           cTexte(`D${n}`, l.unite, S.unite),
           cTexte(`E${n}`, '', S.vide),
           cTexte(`F${n}`, l.clause ?? '', S.note),
