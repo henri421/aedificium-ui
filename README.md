@@ -101,6 +101,20 @@ contient une a ses données verrouillées, car les changer rendrait la valeur fi
 Sans dépendance : l'archive ZIP est écrite par `src/xlsx.ts`. La référence de rendu est
 la maquette validée le 2026-11-20 (fiche 11.3 de l'étape 11).
 
+## Moteurs et charges par action (v1.18.0)
+
+`src/moteur.ts` fixe ce qui passe d'un moteur de calcul à un outil, et d'une feuille à l'autre
+(fiche V0 de l'étape 13).
+
+- **`VerificationMoteur`** : une vérification rendue avec ses données, son chemin de calcul
+  (`EtapeCalcul`, avec la formule Excel et l'expression lisible) et les noms de sa sollicitation
+  et de sa résistance. `versElementsNote`, `versVerificationNote` et `versClasseur` en tirent la
+  note de calcul et le classeur Excel : un moteur les écrit une fois pour tous les outils qui
+  l'appellent. Les noms sont uniques sans tenir compte de la casse, comme dans Excel.
+- **`ParAction`** : des valeurs caractéristiques par action (`G`, `P`, `Q_A` à `Q_H`, `S`, `W`,
+  `T`, `A`), non combinées. `sommeParAction` additionne plusieurs sources (deux poutres sur un
+  poteau), et `versCombinaisons` les met au format du moteur `combinaisons-actions`.
+
 ## Utilisation
 
 Dépendance Git épinglée sur une étiquette, en `devDependencies` : Vite

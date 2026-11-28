@@ -138,3 +138,8 @@ export { cartoucheDuProjet, type CartoucheProjet } from './cartouche-projet';
 export { brancherFeuilles, remplirCartouche, libelleDepuisPage, verdictDepuisPage, type BarreFeuilles, type OptionsFeuilles } from './feuilles-dom';
 export { avertissement2eGeneration } from './generation';
 export { AN_LU, ANNEXE_LU_VERIFIEE, ANNEXES_NATIONALES, avertissementAnnexeLu, libelleAnnexe, lireAnnexe, optionsAnnexe, sourceLu, traduireSource, valeurLu, type AnnexeNationale, type ValeurLu } from './annexe';
+export {
+  ACTIONS, controlerParAction, controlerVerification, sommeParAction, tauxVerification, versClasseur,
+  versCombinaisons, versElementsNote, versVerificationNote,
+  type CleAction, type DefinitionAction, type DonneeMoteur, type EtapeCalcul, type ParAction, type VerificationMoteur,
+} from './moteur';
