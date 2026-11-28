@@ -143,3 +143,9 @@ export {
   versCombinaisons, versElementsNote, versVerificationNote,
   type CleAction, type DefinitionAction, type DonneeMoteur, type EtapeCalcul, type ParAction, type VerificationMoteur,
 } from './moteur';
+export {
+  actualiserLien, aRecalculer, delier, etatLien, etatSource, feuillesARecalculer, lienDe, lier, provenanceDuLien,
+  publierSorties, sortiesDuProjet, sortiesProposees,
+  type EtatLien, type EtatSource, type RefFeuille, type SortieDuProjet,
+} from './liens';
+export type { LienCharges, SortiePubliee, SourceLien } from './projets';

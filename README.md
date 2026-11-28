@@ -115,6 +115,23 @@ la maquette validée le 2026-11-20 (fiche 11.3 de l'étape 11).
   `T`, `A`), non combinées. `sommeParAction` additionne plusieurs sources (deux poutres sur un
   poteau), et `versCombinaisons` les met au format du moteur `combinaisons-actions`.
 
+## Liens entre feuilles par action (v1.19.0)
+
+`src/liens.ts` relie les feuilles d'un projet (fiche V0 de l'étape 13, mécanisme B2 de la
+fiche 11.2). C'est le cœur pur ; le bouton « ⇠ » de la barre des feuilles viendra ensuite.
+
+- Une feuille **publie** ses sorties par action (`publierSorties` : « Réaction appui B »,
+  `{ G: 100, Q_B: 40 }`, en kN).
+- Une autre feuille **lie** un groupe de charges à une ou plusieurs sorties de même unité, avec un
+  facteur (`lier`). La somme est rangée dans le lien ; l'app la lit et la combine selon sa norme.
+- `sortiesProposees` ne propose que la même unité, et rien qui fermerait une boucle ; `lier`
+  refuse aussi les boucles.
+- **Péremption en cascade** : quand une sortie change, `aRecalculer` signale la feuille qui la
+  reçoit et tout ce qui en dépend. `feuillesARecalculer` les rend dans l'ordre (l'amont
+  d'abord), et `actualiserLien` réapplique les sources quand l'app rouvre la feuille.
+- **Source supprimée** : la dernière valeur appliquée reste, figée. `provenanceDuLien` le dit
+  dans la note.
+
 ## Utilisation
 
 Dépendance Git épinglée sur une étiquette, en `devDependencies` : Vite

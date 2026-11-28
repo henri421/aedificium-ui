@@ -20,6 +20,40 @@ export const FORMAT_PROJET = 'aedificium-projet/1';
 
 export type Json = null | boolean | number | string | Json[] | { [cle: string]: Json };
 
+/**
+ * Valeur publiee par une feuille pour les autres feuilles du projet : des valeurs
+ * caracteristiques PAR ACTION (`ParAction` de `moteur.ts` : `{ G: 120, Q_B: 45 }`), non combinees.
+ * Les types sont ecrits ici sans import, ce module devant rester sans import (voir plus haut).
+ */
+export interface SortiePubliee {
+  cle: string;
+  libelle: string;
+  unite: string;
+  parAction: Record<string, number>;
+}
+
+/** Une source d'un lien : la sortie `sortie` de la feuille `feuille` du calcul `calcul`, multipliee par `facteur`. */
+export interface SourceLien {
+  calcul: string;
+  feuille: string;
+  sortie: string;
+  facteur: number;
+  /** Valeurs de la source au moment ou le lien a ete applique : sert a reperer un lien perime. */
+  applique: Record<string, number>;
+  /** Libelle de la source, garde pour la note et pour une source supprimee. */
+  libelle: string;
+}
+
+/** Un groupe de charges d'une feuille, alimente par une ou plusieurs sorties d'autres feuilles. */
+export interface LienCharges {
+  /** Cle du groupe de charges dans l'app qui recoit. */
+  cible: string;
+  unite: string;
+  sources: SourceLien[];
+  /** Somme appliquee, par action : la valeur que l'app lit. */
+  valeur: Record<string, number>;
+}
+
 export type StatutFeuille = 'justifier' | 'etude';
 
 /** `alerte` : ni conforme ni refuse (incomplet, armatures requises...). */
@@ -38,6 +72,10 @@ export interface Feuille {
   surcharges: Record<string, Json>;
   /** Dernier verdict calcule, avec l'empreinte des donnees qui l'ont produit. */
   verdict?: { etat: EtatVerdict; empreinte: string };
+  /** Valeurs publiees pour les autres feuilles du projet, par action (fiche V0, `liens.ts`). */
+  sorties?: SortiePubliee[];
+  /** Groupes de charges de cette feuille alimentes par des sorties d'autres feuilles. */
+  liens?: LienCharges[];
 }
 
 export interface Calcul {
