@@ -161,32 +161,59 @@ export function versElementsNote(v: VerificationMoteur): ElementNote[] {
   return etapes;
 }
 
+/** Options de `versClasseur`, pour placer plusieurs chemins dans un même classeur. */
+export interface OptionsClasseur {
+  /** Titre des groupes et nom de la vérification (par défaut `v.nom`). */
+  titre?: string;
+  /** Préfixe ajouté à tous les noms du chemin (ex. `talon_`), pour éviter les doublons. */
+  prefixe?: string;
+  /**
+   * Données du chemin déjà présentes dans le classeur sous un autre nom (nom du chemin → nom du
+   * classeur). Elles sont retirées du groupe de données et les formules lisent le nom donné.
+   */
+  liees?: Readonly<Record<string, string>>;
+}
+
+/** Renomme les noms connus d'une formule, sans toucher aux fonctions ni aux nombres. */
+function renommer(formule: string, noms: ReadonlyMap<string, string>): string {
+  return formule.replace(/\b[A-Za-z_][A-Za-z0-9_]*\b/g, (m) => noms.get(m) ?? m);
+}
+
 /** Groupes et vérification du classeur Excel (fiche 11.3), prêts pour `ClasseurCalcul`. */
-export function versClasseur(v: VerificationMoteur): {
+export function versClasseur(v: VerificationMoteur, options: OptionsClasseur = {}): {
   donnees: GroupeXlsx<LigneDonneeXlsx>;
   calcul: GroupeXlsx<LigneCalculXlsx>;
   verification: VerificationXlsx;
 } {
   controlerVerification(v);
+  const titre = options.titre ?? v.nom;
+  const prefixe = options.prefixe ?? '';
+  const liees = options.liees ?? {};
+  for (const n of Object.keys(liees)) {
+    if (!v.donnees.some((d) => d.nom === n)) throw new Error(`${n} n'est pas une donnée de « ${v.nom} ».`);
+  }
+  const noms = new Map<string, string>();
+  for (const l of [...v.donnees, ...v.etapes]) noms.set(l.nom, liees[l.nom] ?? prefixe + l.nom);
+  const nom = (n: string): string => noms.get(n) ?? n;
   return {
     donnees: {
-      titre: v.nom,
-      lignes: v.donnees.map((d) => ({
-        grandeur: d.grandeur, symbole: d.symbole, nom: d.nom, valeur: d.valeur, unite: d.unite,
+      titre,
+      lignes: v.donnees.filter((d) => !(d.nom in liees)).map((d) => ({
+        grandeur: d.grandeur, symbole: d.symbole, nom: nom(d.nom), valeur: d.valeur, unite: d.unite,
         decimales: d.decimales, source: d.source,
       })),
     },
     calcul: {
-      titre: v.nom,
+      titre,
       lignes: v.etapes.map((e) => ({
-        grandeur: e.grandeur, symbole: e.symbole, nom: e.nom, formule: e.formule, valeur: e.valeur,
+        grandeur: e.grandeur, symbole: e.symbole, nom: nom(e.nom), formule: e.formule === undefined ? undefined : renommer(e.formule, noms), valeur: e.valeur,
         unite: e.unite, decimales: e.decimales, clause: e.clause,
       })),
     },
     verification: {
-      nom: v.nom,
-      sollicitation: v.sollicitation,
-      resistance: v.resistance,
+      nom: titre,
+      sollicitation: nom(v.sollicitation),
+      resistance: nom(v.resistance),
       unite: v.unite,
       valeurSollicitation: valeurDe(v, v.sollicitation),
       valeurResistance: valeurDe(v, v.resistance),

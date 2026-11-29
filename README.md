@@ -111,6 +111,9 @@ la maquette validée le 2026-11-20 (fiche 11.3 de l'étape 11).
   et de sa résistance. `versElementsNote`, `versVerificationNote` et `versClasseur` en tirent la
   note de calcul et le classeur Excel : un moteur les écrit une fois pour tous les outils qui
   l'appellent. Les noms sont uniques sans tenir compte de la casse, comme dans Excel.
+  `versClasseur(v, { titre, prefixe, liees })` place plusieurs chemins dans un même classeur :
+  `prefixe` (ex. `talon_`) évite les doublons de noms, `liees` fait lire aux formules une donnée
+  déjà présente dans le classeur sous un autre nom.
 - **`ParAction`** : des valeurs caractéristiques par action (`G`, `P`, `Q_A` à `Q_H`, `S`, `W`,
   `T`, `A`), non combinées. `sommeParAction` additionne plusieurs sources (deux poutres sur un
   poteau), et `versCombinaisons` les met au format du moteur `combinaisons-actions`.

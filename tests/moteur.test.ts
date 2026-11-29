@@ -62,6 +62,22 @@ describe('VerificationMoteur', () => {
     expect(ecartsDeConcordance(c)).toEqual([]);
     expect(g.verification).toMatchObject({ sollicitation: 'V_Ed', resistance: 'V_Rd_c', valeurSollicitation: 100, valeurResistance: 125 });
   });
+
+  it('classeur : deux chemins prefixes et une donnee liee, concordance intacte', () => {
+    const cartouche = { titre: 'Essai', projet: 'P', element: 'E', outil: 'essai', version: '0.0.0', norme: 'EN 1992-1-1', date: '2026-11-29' };
+    const a = versClasseur(v(100), { prefixe: 'patin_', titre: 'Tranchant, patin', liees: { d: 'd_app' } });
+    const b = versClasseur(v(130), { prefixe: 'talon_', titre: 'Tranchant, talon' });
+    expect(a.donnees.lignes.map((l) => l.nom)).toEqual(['patin_v_Rdc', 'patin_V_Ed']);
+    expect(a.calcul.lignes.map((l) => l.formule)).toEqual(['0.9*d_app', 'patin_v_Rdc*1000*d_app/1000']);
+    expect(a.verification).toMatchObject({ nom: 'Tranchant, patin', sollicitation: 'patin_V_Ed', resistance: 'patin_V_Rd_c' });
+    const c: ClasseurCalcul = {
+      cartouche,
+      donnees: [{ titre: 'App', lignes: [{ grandeur: 'Hauteur utile', symbole: 'd', nom: 'd_app', valeur: 250, unite: 'mm' }] }, a.donnees, b.donnees],
+      calcul: [a.calcul, b.calcul], verifications: [a.verification, b.verification],
+    };
+    expect(ecartsDeConcordance(c)).toEqual([]);
+    expect(() => versClasseur(v(), { liees: { X: 'y' } })).toThrow(/X n'est pas une donnée/);
+  });
 });
 
 describe('substitution des valeurs dans une expression', () => {
