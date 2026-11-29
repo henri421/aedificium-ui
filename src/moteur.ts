@@ -7,7 +7,8 @@
  * - Les charges passent d'une feuille à l'autre **par action** (`ParAction`), non combinées :
  *   c'est la feuille qui reçoit qui les combine, selon sa norme et son annexe.
  */
-import { tauxAffiche } from './format';
+import { nombreAffiche, tauxAffiche } from './format';
+import { langueCourante } from './langue';
 import type { ElementNote, VerificationNote } from './note';
 import type { GroupeXlsx, LigneCalculXlsx, LigneDonneeXlsx, VerificationXlsx } from './xlsx-gabarit';
 
@@ -89,7 +90,22 @@ export function versVerificationNote(v: VerificationMoteur): VerificationNote {
   return { nom: v.nom, taux, ok: taux <= 1, clause: v.clause };
 }
 
-const nombre = (x: number, d = 3): string => x.toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const nombre = (x: number, d = 3): string => nombreAffiche(x, d);
+
+const EXPOSANTS: Readonly<Record<string, string>> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '/': 'ᐟ', '-': '⁻' };
+const enExposant = (t: string): string => [...t].map((c) => EXPOSANTS[c] ?? c).join('');
+
+/**
+ * Expression telle qu'elle s'affiche : puissances en exposant (« k^(3/2) » → « k³ᐟ² »,
+ * « d^2 » → « d² »), et point decimal en anglais (« 0,9 d » → « 0.9 d »).
+ */
+export function expressionAffichee(expression: string): string {
+  let t = expression
+    .replace(/\^\((-?\d+(?:\/\d+)?)\)/g, (_, e: string) => enExposant(e))
+    .replace(/\^(-?\d+)(?![\d,.])/g, (_, e: string) => enExposant(e));
+  if (langueCourante() === 'en') t = t.replace(/(\d),(\d)/g, '$1.$2');
+  return t;
+}
 
 const echapperRegex = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Bornes provisoires d'une valeur substituée (caractères de contrôle, absents des expressions). */
@@ -114,7 +130,7 @@ export function substitution(expression: string, lignes: readonly { symbole: str
   }
   if (!remplace) return '';
   t = t.replace(new RegExp(String.raw`([\p{N})\]${FERME}])\s+(?=[${OUVRE}(\[√\p{N}])`, 'gu'), '$1 · ');
-  return t.replace(new RegExp(`[${OUVRE}${FERME}]`, 'g'), '');
+  return expressionAffichee(t.replace(new RegExp(`[${OUVRE}${FERME}]`, 'g'), ''));
 }
 
 /** Étapes de la note de calcul (section « Calculs et vérifications »). */
@@ -122,7 +138,7 @@ export function versElementsNote(v: VerificationMoteur): ElementNote[] {
   const lignes = [...v.donnees, ...v.etapes];
   const etapes: ElementNote[] = v.etapes.map((e) => ({
     type: 'etape',
-    formule: e.expression ? `${e.symbole} = ${e.expression}` : e.symbole,
+    formule: e.expression ? `${e.symbole} = ${expressionAffichee(e.expression)}` : e.symbole,
     substituee: e.expression ? substitution(e.expression, lignes) : '',
     resultat: `${nombre(e.valeur, e.decimales)} ${e.unite}`.trim(),
     clause: e.clause,

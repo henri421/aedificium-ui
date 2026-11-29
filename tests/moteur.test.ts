@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   ACTIONS, controlerParAction, controlerVerification, ecartsDeConcordance, sommeParAction, tauxVerification,
-  substitution, versClasseur, versCombinaisons, versElementsNote, versVerificationNote,
+  definirLangue, expressionAffichee, substitution, versClasseur, versCombinaisons, versElementsNote, versVerificationNote,
   type ClasseurCalcul, type VerificationMoteur,
 } from '../src/index';
 
@@ -76,14 +76,32 @@ describe('substitution des valeurs dans une expression', () => {
     { symbole: 'cot θ', valeur: 2.5 },
   ];
   it('symboles entiers seulement, multiplication implicite en point median', () => {
-    expect(substitution('0,035 k^(3/2) √f_ck', l)).toBe('0,035 · 1,667^(3/2) · √25');
+    expect(substitution('0,035 k^(3/2) √f_ck', l)).toBe('0,035 · 1,667³ᐟ² · √25');
     expect(substitution('1 + √(200 / d) ≤ 2', l)).toBe('1 + √(200 / 450) ≤ 2');
     expect(substitution('max(V_Rd,c,a ; V_Rd,c)', l)).toBe('max(60 ; 70)');
-    expect(substitution('[k (100 f_ck)^(1/3) + k_1 σ_cp] d', l)).toBe('[1,667 · (100 · 25)^(1/3) + 0,15 · (−1,2)] · 450');
+    expect(substitution('[k (100 f_ck)^(1/3) + k_1 σ_cp] d', l)).toBe('[1,667 · (100 · 25)¹ᐟ³ + 0,15 · (−1,2)] · 450');
     expect(substitution('d cot θ / 2', l)).toBe('450 · 2,5 / 2');
   });
   it('aucun symbole connu : chaine vide', () => {
     expect(substitution('x + y', l)).toBe('');
+  });
+});
+
+describe('expression affichee', () => {
+  it('puissances en exposant, jamais de chapeau', () => {
+    expect(expressionAffichee('0,035 k^(3/2) √f_ck')).toBe('0,035 k³ᐟ² √f_ck');
+    expect(expressionAffichee('(100 ρ_l f_ck)^(1/3)')).toBe('(100 ρ_l f_ck)¹ᐟ³');
+    expect(expressionAffichee('b d^2 / 6')).toBe('b d² / 6');
+  });
+  it('point decimal en anglais, y compris dans la substitution', () => {
+    definirLangue('en');
+    try {
+      expect(expressionAffichee('0,6 (1 − f_ck / 250)')).toBe('0.6 (1 − f_ck / 250)');
+      expect(substitution('0,9 d', [{ symbole: 'd', valeur: 437.5 }])).toBe('0.9 · 437.5');
+      expect(substitution('max(V_Rd,c,a ; V_Rd,c)', [{ symbole: 'V_Rd,c,a', valeur: 1.25 }, { symbole: 'V_Rd,c', valeur: 2 }])).toBe('max(1.25 ; 2)');
+    } finally {
+      definirLangue('fr');
+    }
   });
 });
 
