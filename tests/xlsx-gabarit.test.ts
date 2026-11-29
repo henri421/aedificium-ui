@@ -429,9 +429,18 @@ describe('controles du generateur', () => {
     const g = { ...c.donnees[0], lignes: [{ ...c.donnees[0].lignes[0], valeur: Number.NaN }] };
     expect(() => classeurDeCalcul({ ...c, donnees: [g, ...c.donnees.slice(1)] })).toThrow(/Bras de levier/);
   });
-  it('refuse une resistance nulle ou negative', () => {
+  it('resistance nulle ou negative : taux infini et non conforme ; non finie : refusee', () => {
     const c = classeurExemple();
-    const v = { ...c.verifications[0], valeurResistance: 0 };
+    for (const R of [0, -2]) {
+      const v = { ...c.verifications[0], valeurResistance: R };
+      const o = classeurDeCalcul({ ...c, verifications: [v] });
+      expect(verifierGabaritXlsx(o)).toEqual([]);
+      const xml = lireClasseur(o).fichiers.get('xl/worksheets/sheet1.xml') ?? '';
+      expect(xml).toMatch(/<f>IF\(C\d+&lt;=0,&quot;∞&quot;,/);
+      expect(xml).toContain('<v>∞</v>');
+      expect(xml).toContain('<v>NON CONFORME</v>');
+    }
+    const v = { ...c.verifications[0], valeurResistance: Number.NaN };
     expect(() => classeurDeCalcul({ ...c, verifications: [v] })).toThrow(/Cisaillement/);
   });
 });

@@ -383,9 +383,8 @@ function controler(c: ClasseurCalcul): void {
     controlerFormule(v.sollicitation, noms, v.nom);
     controlerFormule(v.resistance, noms, v.nom);
     if (!Number.isFinite(v.valeurSollicitation)) throw new Error(`Classeur : la sollicitation de « ${v.nom} » n'est pas un nombre fini.`);
-    if (!(Number.isFinite(v.valeurResistance) && v.valeurResistance > 0)) {
-      throw new Error(`Classeur : la resistance de « ${v.nom} » doit etre un nombre strictement positif.`);
-    }
+    // Une resistance nulle ou negative est admise : taux infini, verdict non conforme.
+    if (!Number.isFinite(v.valeurResistance)) throw new Error(`Classeur : la resistance de « ${v.nom} » n'est pas un nombre fini.`);
     decimales(v.decimales);
   }
 }
@@ -571,12 +570,15 @@ function feuilleXml(c: ClasseurCalcul, langue: Langue): { feuille: Feuille; xml:
       const d = decimales(v.decimales);
       const avecUnite = (UNITES as readonly string[]).includes(v.unite);
       const s = STYLES_VERIF.get(codeFormat(d, avecUnite ? v.unite : undefined)) as number;
-      const taux = tauxVersVerdict(v.valeurSollicitation, v.valeurResistance);
+      // Resistance nulle ou negative : taux affiche « ∞ » (texte, que Excel classe au-dessus de 1).
+      const infini = v.valeurResistance <= 0;
+      const taux = infini ? Number.POSITIVE_INFINITY : tauxVersVerdict(v.valeurSollicitation, v.valeurResistance);
+      const fTaux = `IF(B${n}/C${n}<=1,ROUNDDOWN(B${n}/C${n},3),ROUNDUP(B${n}/C${n},3))`;
       f.ajouter([
         cTexte(`A${n}`, v.nom, S.grandeur),
         cFormule(`B${n}`, v.sollicitation, v.valeurSollicitation, s),
         cFormule(`C${n}`, v.resistance, v.valeurResistance, s),
-        cFormule(`D${n}`, `IF(B${n}/C${n}<=1,ROUNDDOWN(B${n}/C${n},3),ROUNDUP(B${n}/C${n},3))`, taux, S.taux),
+        cFormule(`D${n}`, infini ? `IF(C${n}<=0,"∞",${fTaux})` : fTaux, infini ? '∞' : taux, S.taux),
         cFormule(`E${n}`, `IF(D${n}<=1,"${m.ok}","${m.nonConforme}")`, taux <= 1 ? m.ok : m.nonConforme, S.verdict),
         cTexte(`F${n}`, v.clause ?? '', S.note),
       ]);
