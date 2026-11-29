@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   ACTIONS, controlerParAction, controlerVerification, ecartsDeConcordance, sommeParAction, tauxVerification,
-  versClasseur, versCombinaisons, versElementsNote, versVerificationNote,
+  substitution, versClasseur, versCombinaisons, versElementsNote, versVerificationNote,
   type ClasseurCalcul, type VerificationMoteur,
 } from '../src/index';
 
@@ -49,7 +49,7 @@ describe('VerificationMoteur', () => {
   it('note : une etape par ligne du chemin, puis le taux', () => {
     const n = versElementsNote(v());
     expect(n).toHaveLength(3);
-    expect(n[0]).toEqual({ type: 'etape', formule: 'z = 0,9 d', substituee: '', resultat: '225 mm', clause: undefined });
+    expect(n[0]).toEqual({ type: 'etape', formule: 'z = 0,9 d', substituee: '0,9 · 250', resultat: '225 mm', clause: undefined });
     expect(n[2].type).toBe('texte');
   });
 
@@ -61,6 +61,29 @@ describe('VerificationMoteur', () => {
     };
     expect(ecartsDeConcordance(c)).toEqual([]);
     expect(g.verification).toMatchObject({ sollicitation: 'V_Ed', resistance: 'V_Rd_c', valeurSollicitation: 100, valeurResistance: 125 });
+  });
+});
+
+describe('substitution des valeurs dans une expression', () => {
+  const l = [
+    { symbole: 'k', valeur: 1.667, decimales: 3 },
+    { symbole: 'k_1', valeur: 0.15 },
+    { symbole: 'f_ck', valeur: 25 },
+    { symbole: 'V_Rd,c', valeur: 70 },
+    { symbole: 'V_Rd,c,a', valeur: 60 },
+    { symbole: 'd', valeur: 450 },
+    { symbole: 'σ_cp', valeur: -1.2 },
+    { symbole: 'cot θ', valeur: 2.5 },
+  ];
+  it('symboles entiers seulement, multiplication implicite en point median', () => {
+    expect(substitution('0,035 k^(3/2) √f_ck', l)).toBe('0,035 · 1,667^(3/2) · √25');
+    expect(substitution('1 + √(200 / d) ≤ 2', l)).toBe('1 + √(200 / 450) ≤ 2');
+    expect(substitution('max(V_Rd,c,a ; V_Rd,c)', l)).toBe('max(60 ; 70)');
+    expect(substitution('[k (100 f_ck)^(1/3) + k_1 σ_cp] d', l)).toBe('[1,667 · (100 · 25)^(1/3) + 0,15 · (−1,2)] · 450');
+    expect(substitution('d cot θ / 2', l)).toBe('450 · 2,5 / 2');
+  });
+  it('aucun symbole connu : chaine vide', () => {
+    expect(substitution('x + y', l)).toBe('');
   });
 });
 

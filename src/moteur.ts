@@ -91,12 +91,39 @@ export function versVerificationNote(v: VerificationMoteur): VerificationNote {
 
 const nombre = (x: number, d = 3): string => x.toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
 
+const echapperRegex = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Bornes provisoires d'une valeur substituée (caractères de contrôle, absents des expressions). */
+const OUVRE = '\u0001';
+const FERME = '\u0002';
+
+/**
+ * Expression avec les valeurs à la place des symboles, par exemple « 0,9 d » → « 0,9 · 450 ».
+ * Un symbole n'est remplacé qu'entier : `k` ne touche ni `k_1` ni `f_ck`, `V_Rd,c` ne touche pas
+ * `V_Rd,c,a`. La multiplication implicite (juxtaposition) devient « · ». Rend '' si aucun symbole
+ * de l'expression n'est connu.
+ */
+export function substitution(expression: string, lignes: readonly { symbole: string; valeur: number; decimales?: number }[]): string {
+  const parLongueur = [...lignes].filter((l) => l.symbole.trim() !== '').sort((a, b) => b.symbole.length - a.symbole.length);
+  let t = expression;
+  let remplace = false;
+  for (const l of parLongueur) {
+    const motif = new RegExp(String.raw`(?<![\p{L}\p{N}_,${OUVRE}])` + echapperRegex(l.symbole) + String.raw`(?![\p{L}\p{N}_${FERME}]|,\p{L})`, 'gu');
+    const texte = nombre(Math.abs(l.valeur), l.decimales);
+    const affiche = l.valeur < 0 ? `(−${texte})` : texte;
+    t = t.replace(motif, () => { remplace = true; return OUVRE + affiche + FERME; });
+  }
+  if (!remplace) return '';
+  t = t.replace(new RegExp(String.raw`([\p{N})\]${FERME}])\s+(?=[${OUVRE}(\[√\p{N}])`, 'gu'), '$1 · ');
+  return t.replace(new RegExp(`[${OUVRE}${FERME}]`, 'g'), '');
+}
+
 /** Étapes de la note de calcul (section « Calculs et vérifications »). */
 export function versElementsNote(v: VerificationMoteur): ElementNote[] {
+  const lignes = [...v.donnees, ...v.etapes];
   const etapes: ElementNote[] = v.etapes.map((e) => ({
     type: 'etape',
     formule: e.expression ? `${e.symbole} = ${e.expression}` : e.symbole,
-    substituee: '',
+    substituee: e.expression ? substitution(e.expression, lignes) : '',
     resultat: `${nombre(e.valeur, e.decimales)} ${e.unite}`.trim(),
     clause: e.clause,
   }));
