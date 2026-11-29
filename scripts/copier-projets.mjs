@@ -21,11 +21,23 @@ const normal = (t) => t.replace(/\r\n/g, '\n');
 export function genere(nom) {
   const ts = readFileSync(join(src, `${nom}.ts`), 'utf8');
   let js = stripTypeScriptTypes(ts, { mode: 'strip' });
-  js = js.replace(/from '\.\/(projets|projets-stockage|langue)'/g, "from './$1.js'");
+  js = js.replace(/from '\.\/([\w-]+)'/g, "from './$1.js'");
   const tete = `// GENERE depuis aedificium-ui/src/${nom}.ts par aedificium-ui/scripts/copier-projets.mjs.
 // Ne pas modifier a la main.
 `;
   return normal(tete + js);
+}
+
+/** Modules dont `nom` a besoin a l'execution (imports relatifs du JavaScript genere), lui compris. */
+export function dependances(nom) {
+  const vus = new Set();
+  const visiter = (n) => {
+    if (vus.has(n)) return;
+    vus.add(n);
+    for (const m of genere(n).matchAll(/from '\.\/([\w-]+)\.js'/g)) visiter(m[1]);
+  };
+  visiter(nom);
+  return [...vus];
 }
 
 /** Ecrit (ou compare) les copies ; rend la liste des modules qui differaient. */
