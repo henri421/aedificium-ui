@@ -18,6 +18,8 @@ import type { GroupeXlsx, LigneCalculXlsx, LigneDonneeXlsx, VerificationXlsx } f
 export interface AffichageNote {
   facteur: number;
   unite: string;
+  /** Décimales affichées (3 par défaut), indépendantes de celles du classeur. */
+  decimales?: number;
 }
 
 /** Une donnée d'entrée d'une vérification (une ligne saisissable du classeur). */
@@ -134,7 +136,7 @@ export function substitution(expression: string, lignes: readonly { symbole: str
   let remplace = false;
   for (const l of parLongueur) {
     const motif = new RegExp(String.raw`(?<![\p{L}\p{N}_,${OUVRE}])` + echapperRegex(l.symbole) + String.raw`(?![\p{L}\p{N}_${FERME}]|,\p{L})`, 'gu');
-    const texte = nombre(Math.abs(l.valeur) * (l.affichage?.facteur ?? 1), l.decimales) + (l.affichage ? ` ${l.affichage.unite}` : '');
+    const texte = nombre(Math.abs(l.valeur) * (l.affichage?.facteur ?? 1), l.affichage ? l.affichage.decimales ?? 3 : l.decimales) + (l.affichage ? ` ${l.affichage.unite}` : '');
     const affiche = l.valeur < 0 ? `(−${texte})` : texte;
     t = t.replace(motif, () => { remplace = true; return OUVRE + affiche + FERME; });
   }
@@ -150,7 +152,7 @@ export function versElementsNote(v: VerificationMoteur): ElementNote[] {
     type: 'etape',
     formule: e.expression ? `${e.symbole} = ${expressionAffichee(e.expression)}` : e.symbole,
     substituee: e.expression ? substitution(e.expression, lignes) : '',
-    resultat: `${nombre(e.valeur * (e.affichage?.facteur ?? 1), e.decimales)} ${e.affichage?.unite ?? e.unite}`.trim(),
+    resultat: `${nombre(e.valeur * (e.affichage?.facteur ?? 1), e.affichage ? e.affichage.decimales ?? 3 : e.decimales)} ${e.affichage?.unite ?? e.unite}`.trim(),
     clause: e.clause,
   }));
   const taux = tauxVerification(v);
