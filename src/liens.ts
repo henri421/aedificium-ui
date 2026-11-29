@@ -77,7 +77,7 @@ export function sortiesDuProjet(p: Projet): SortieDuProjet[] {
   for (const e of elements(p)) {
     for (const c of e.calculs) {
       for (const f of c.feuilles) {
-        for (const s of f.sorties ?? []) r.push({ calcul: c.id, feuille: f.id, sortie: s, provenance: `${e.nom} › ${c.nom} › ${f.nom}` });
+        for (const s of f.sorties ?? []) r.push({ calcul: c.id, feuille: f.id, sortie: s, provenance: `${e.nom} › ${c.nom || c.app} › ${f.nom}` });
       }
     }
   }
@@ -149,7 +149,7 @@ export function lier(
     return {
       calcul: s.calcul, feuille: s.feuille, sortie: s.sortie, facteur,
       applique: { ...sortie.parAction },
-      libelle: `${src.element} › ${src.calcul.nom} › ${src.feuille.nom} › ${sortie.libelle}`,
+      libelle: `${src.element} › ${src.calcul.nom || src.calcul.app} › ${src.feuille.nom} › ${sortie.libelle}`,
     };
   });
   const valeur = sommeParAction(liste.map((s) => ({ valeurs: s.applique as ParAction, facteur: s.facteur })));

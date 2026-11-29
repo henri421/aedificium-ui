@@ -158,12 +158,12 @@ const STYLE = `
 .af-propres button{font:inherit;font-size:12px;border:0;background:none;color:var(--accent,#1e5aa8);cursor:pointer;padding:0 2px}
 .af-hors{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--texte-doux,#4a4842)}
 .af-dialogue{border:1px solid var(--bordure,#c8c6c0);border-radius:var(--rayon,4px);padding:14px 16px;
-  max-width:min(420px,calc(100vw - 32px));font-family:var(--sans,system-ui,sans-serif);font-size:13px}
+  max-width:min(560px,calc(100vw - 32px));font-family:var(--sans,system-ui,sans-serif);font-size:13px}
 .af-liens{margin-top:6px;color:var(--texte-doux,#4a4842);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .af-liens button{font:inherit;font-size:12px;padding:2px 8px;border:1px solid var(--bordure,#c8c6c0);border-radius:var(--rayon-petit,3px);background:var(--surface,#fff);color:var(--accent,#1e5aa8);cursor:pointer}
 .af-lien{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
-.af-source{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 6px}
-.af-dialogue label.af-coche{flex-direction:row;align-items:baseline;gap:6px;margin:0}
+.af-source{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 6px}
+.af-dialogue label.af-coche{flex-direction:row;align-items:baseline;gap:6px;margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
 .af-dialogue label.af-facteur{flex-direction:row;align-items:center;gap:4px;margin:0}
 .af-facteur input{width:5em}
 .af-valeurs{color:var(--texte-faible,#6a6862);font-size:12px}

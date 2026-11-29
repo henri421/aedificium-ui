@@ -33,6 +33,14 @@ describe('liens par action entre feuilles', () => {
     expect(etatLien(p, lienDe(p, c1.ref, 'N_tete')!)).toBe('a-jour');
   });
 
+  it('un calcul sans nom est designe par son app dans la provenance', () => {
+    const { p, p1, c1 } = projet();
+    p1.c.nom = '';
+    expect(sortiesProposees(p, c1.ref, 'kN').find((s) => s.sortie.cle === 'R_B')!.provenance).toBe('P1 › poutres-continues › Feuille 1');
+    lier(p, c1.ref, 'N_tete', 'kN', [{ ...p1.ref, sortie: 'R_B' }]);
+    expect(provenanceDuLien(p, lienDe(p, c1.ref, 'N_tete')!)).toEqual(['P1 › poutres-continues › Feuille 1 › Réaction appui B']);
+  });
+
   it('refuse une unite differente et propose seulement la meme unite', () => {
     const { p, p1, c1 } = projet();
     publierSorties(p1.c, p1.ref.feuille, [{ cle: 'M', libelle: 'Moment', unite: 'kN·m', parAction: { G: 3 } }]);
