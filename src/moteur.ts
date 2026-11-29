@@ -14,6 +14,12 @@ import type { GroupeXlsx, LigneCalculXlsx, LigneDonneeXlsx, VerificationXlsx } f
 
 // --- Vérification rendue par un moteur ------------------------------------------
 
+/** Échelle d'affichage d'une grandeur dans la note (règle des trois décimales). */
+export interface AffichageNote {
+  facteur: number;
+  unite: string;
+}
+
 /** Une donnée d'entrée d'une vérification (une ligne saisissable du classeur). */
 export interface DonneeMoteur {
   grandeur: string;
@@ -24,6 +30,8 @@ export interface DonneeMoteur {
   unite: string;
   decimales?: number;
   source?: string;
+  /** Affichage dans la note seulement (le classeur garde la valeur brute), par exemple ρ en % : { facteur: 100, unite: '%' }. */
+  affichage?: AffichageNote;
 }
 
 /** Une étape du chemin de calcul. */
@@ -40,6 +48,8 @@ export interface EtapeCalcul {
   formule?: string;
   /** Expression lisible pour la note, par exemple « 0,9 d ». */
   expression?: string;
+  /** Affichage dans la note seulement (le classeur garde la valeur brute), par exemple ρ en % : { facteur: 100, unite: '%' }. */
+  affichage?: AffichageNote;
 }
 
 export interface VerificationMoteur {
@@ -118,13 +128,13 @@ const FERME = '\u0002';
  * `V_Rd,c,a`. La multiplication implicite (juxtaposition) devient « · ». Rend '' si aucun symbole
  * de l'expression n'est connu.
  */
-export function substitution(expression: string, lignes: readonly { symbole: string; valeur: number; decimales?: number }[]): string {
+export function substitution(expression: string, lignes: readonly { symbole: string; valeur: number; decimales?: number; affichage?: AffichageNote }[]): string {
   const parLongueur = [...lignes].filter((l) => l.symbole.trim() !== '').sort((a, b) => b.symbole.length - a.symbole.length);
   let t = expression;
   let remplace = false;
   for (const l of parLongueur) {
     const motif = new RegExp(String.raw`(?<![\p{L}\p{N}_,${OUVRE}])` + echapperRegex(l.symbole) + String.raw`(?![\p{L}\p{N}_${FERME}]|,\p{L})`, 'gu');
-    const texte = nombre(Math.abs(l.valeur), l.decimales);
+    const texte = nombre(Math.abs(l.valeur) * (l.affichage?.facteur ?? 1), l.decimales) + (l.affichage ? ` ${l.affichage.unite}` : '');
     const affiche = l.valeur < 0 ? `(−${texte})` : texte;
     t = t.replace(motif, () => { remplace = true; return OUVRE + affiche + FERME; });
   }
@@ -140,7 +150,7 @@ export function versElementsNote(v: VerificationMoteur): ElementNote[] {
     type: 'etape',
     formule: e.expression ? `${e.symbole} = ${expressionAffichee(e.expression)}` : e.symbole,
     substituee: e.expression ? substitution(e.expression, lignes) : '',
-    resultat: `${nombre(e.valeur, e.decimales)} ${e.unite}`.trim(),
+    resultat: `${nombre(e.valeur * (e.affichage?.facteur ?? 1), e.decimales)} ${e.affichage?.unite ?? e.unite}`.trim(),
     clause: e.clause,
   }));
   const taux = tauxVerification(v);

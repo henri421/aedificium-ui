@@ -105,6 +105,26 @@ describe('expression affichee', () => {
   });
 });
 
+describe('affichage d une grandeur a l echelle (trois decimales)', () => {
+  it('rho en % dans la substitution et le resultat, valeur brute pour le classeur', () => {
+    const v: VerificationMoteur = {
+      nom: 'Essai', clause: '§6.2.2', unite: 'kN', sollicitation: 'V_Ed', resistance: 'V_Rd_c', messages: [],
+      donnees: [
+        { grandeur: 'A', symbole: 'A_sl', nom: 'A_sl', valeur: 1340, unite: 'mm²' },
+        { grandeur: 'V', symbole: 'V_Ed', nom: 'V_Ed', valeur: 10, unite: 'kN' },
+      ],
+      etapes: [
+        { grandeur: 'rho', symbole: 'ρ_l', nom: 'rho_l', valeur: 0.00536, unite: '', formule: 'A_sl/250000', expression: 'A_sl / 250000', affichage: { facteur: 100, unite: '%' } },
+        { grandeur: 'V', symbole: 'V_Rd,c', nom: 'V_Rd_c', valeur: 12, unite: 'kN', formule: 'rho_l*2238.8', expression: '2238,8 ρ_l' },
+      ],
+    };
+    const e = versElementsNote(v).flatMap((x) => (x.type === 'etape' ? [x] : []));
+    expect(e[0].resultat).toBe('0,536 %');
+    expect(e[1].substituee).toBe('2238,8 · 0,536 %');
+    expect(versClasseur(v).calcul.lignes[0].valeur).toBe(0.00536);
+  });
+});
+
 describe('charges par action', () => {
   it('liste fermee de 14 actions', () => {
     expect(ACTIONS.map((a) => a.cle)).toEqual(['G', 'P', 'Q_A', 'Q_B', 'Q_C', 'Q_D', 'Q_E', 'Q_F', 'Q_G', 'Q_H', 'S', 'W', 'T', 'A']);

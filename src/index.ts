@@ -141,7 +141,7 @@ export { AN_LU, ANNEXE_LU_VERIFIEE, ANNEXES_NATIONALES, avertissementAnnexeLu, l
 export {
   ACTIONS, controlerParAction, controlerVerification, sommeParAction, tauxVerification, versClasseur,
   expressionAffichee, substitution, versCombinaisons, versElementsNote, versVerificationNote,
-  type CleAction, type DefinitionAction, type DonneeMoteur, type EtapeCalcul, type ParAction, type VerificationMoteur,
+  type AffichageNote, type CleAction, type DefinitionAction, type DonneeMoteur, type EtapeCalcul, type ParAction, type VerificationMoteur,
 } from './moteur';
 export {
   actualiserLien, aRecalculer, delier, etatLien, etatSource, feuillesARecalculer, lienDe, lier, provenanceDuLien,
