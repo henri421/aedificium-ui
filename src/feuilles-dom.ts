@@ -44,6 +44,16 @@ import {
 } from './projets';
 import { depotParDefaut, type DepotProjets } from './projets-stockage';
 import { cartoucheDuProjet, type CartoucheProjet } from './cartouche-projet';
+import { actualiserLien, aRecalculer, delier, etatLien, lienDe, lier, provenanceDuLien, publierSorties, sortiesProposees } from './liens';
+import type { ParAction } from './moteur';
+import type { SortiePubliee } from './projets';
+
+/** Un groupe de charges que l'app peut recevoir d'une autre feuille du projet (fiche V0, T7). */
+export interface GroupeCharges {
+  cle: string;
+  libelle: string;
+  unite: string;
+}
 
 export interface OptionsFeuilles {
   /** Identifiant de l'app : nom de son depot (`mur-en-l`). */
@@ -69,6 +79,19 @@ export interface OptionsFeuilles {
    * `input[data-role="element"]` de la page sont remplis.
    */
   cartouche?(c: CartoucheProjet): void;
+  /**
+   * Sorties publiees pour les autres feuilles du projet, par action (fiche V0) : relues a
+   * chaque enregistrement. Par exemple les reactions d'appui d'une poutre.
+   */
+  sorties?(): SortiePubliee[];
+  /** Groupes de charges que l'app peut recevoir d'autres feuilles (bouton « ⇠ » de la barre). */
+  groupes?: readonly GroupeCharges[];
+  /**
+   * Applique au groupe `cle` les valeurs recues, par action et non combinees ; l'app les
+   * combine selon sa norme, recalcule et signale la saisie. Appele a la liaison et a chaque
+   * ouverture de la feuille (les sources ont pu changer).
+   */
+  appliquerLien?(cle: string, valeur: ParAction, provenance: string[]): void;
   /** Adresse du hub (page des projets). */
   adresseHub?: string;
   depot?: DepotProjets;
@@ -85,6 +108,8 @@ export interface BarreFeuilles {
   enregistrer(): Promise<void>;
   /** Cartouche de la feuille de projet ouverte ; null hors projet. */
   cartouche(): CartoucheProjet | null;
+  /** Lien du groupe `cle` de la feuille ouverte : valeur appliquee, provenance et etat ; null sans lien. */
+  lien(cle: string): { valeur: ParAction; provenance: string[]; etat: 'a-jour' | 'perime' | 'source-supprimee' } | null;
 }
 
 /**
@@ -134,6 +159,14 @@ const STYLE = `
 .af-hors{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--texte-doux,#4a4842)}
 .af-dialogue{border:1px solid var(--bordure,#c8c6c0);border-radius:var(--rayon,4px);padding:14px 16px;
   max-width:min(420px,calc(100vw - 32px));font-family:var(--sans,system-ui,sans-serif);font-size:13px}
+.af-liens{margin-top:6px;color:var(--texte-doux,#4a4842);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.af-liens button{font:inherit;font-size:12px;padding:2px 8px;border:1px solid var(--bordure,#c8c6c0);border-radius:var(--rayon-petit,3px);background:var(--surface,#fff);color:var(--accent,#1e5aa8);cursor:pointer}
+.af-lien{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
+.af-source{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 6px}
+.af-dialogue label.af-coche{flex-direction:row;align-items:baseline;gap:6px;margin:0}
+.af-dialogue label.af-facteur{flex-direction:row;align-items:center;gap:4px;margin:0}
+.af-facteur input{width:5em}
+.af-valeurs{color:var(--texte-faible,#6a6862);font-size:12px}
 .af-dialogue::backdrop{background:rgba(26,26,26,.25)}
 .af-dialogue label{display:flex;flex-direction:column;gap:4px;margin:0 0 10px}
 .af-dialogue [hidden]{display:none}
@@ -316,11 +349,13 @@ export function brancherFeuilles(o: OptionsFeuilles): BarreFeuilles {
     const fid = feuilleId;
     const donnees = o.lire();
     const verdict = o.verdict ? o.verdict() : verdictDepuisPage(doc);
-    const texte = `${fid}:${JSON.stringify(donnees)}:${verdict}`;
+    const sorties = o.sorties ? o.sorties() : null;
+    const texte = `${fid}:${JSON.stringify(donnees)}:${verdict}:${JSON.stringify(sorties)}`;
     if (texte === dernierEcrit) return;
     const ok = await modifier((_p, c) => {
       ecrireFeuille(c, fid, donnees);
       definirVerdict(c, fid, verdict);
+      if (sorties) publierSorties(c, fid, sorties);
     });
     if (ok) dernierEcrit = texte;
   }
@@ -329,12 +364,98 @@ export function brancherFeuilles(o: OptionsFeuilles): BarreFeuilles {
     const c = calcul();
     if (!c || !feuilleId) return;
     const d = donneesDeFeuille(c, feuilleId);
-    dernierEcrit = `${feuilleId}:${JSON.stringify(d)}:${verdictDeFeuille(c, feuilleId)}`;
+    dernierEcrit = `${feuilleId}:${JSON.stringify(d)}:${verdictDeFeuille(c, feuilleId)}:${JSON.stringify(trouverFeuille(c, feuilleId).sorties ?? null)}`;
     o.charger(d);
     if (projet && calculId) {
       const k = cartoucheDuProjet(projet, calculId, feuilleId);
       if (k !== null) (o.cartouche ?? ((x: CartoucheProjet) => remplirCartouche(doc, x)))(k);
     }
+  }
+
+  const refCourante = (): { calcul: string; feuille: string } | null => (calculId && feuilleId ? { calcul: calculId, feuille: feuilleId } : null);
+
+  /**
+   * Relit les sources des liens de la feuille ouverte et les passe a l'app, qui recalcule :
+   * c'est ce qui met a jour un poteau quand la poutre qui le charge a change.
+   */
+  async function recevoirLiens(): Promise<void> {
+    const c = calcul();
+    const ref = refCourante();
+    if (!c || !ref || !o.appliquerLien) return;
+    const liens = trouverFeuille(c, ref.feuille).liens ?? [];
+    if (liens.length === 0) return;
+    const recus: { cle: string; valeur: ParAction; provenance: string[] }[] = [];
+    await modifier((p) => {
+      for (const l of liens) {
+        const { valeur } = actualiserLien(p, ref, l.cible);
+        recus.push({ cle: l.cible, valeur, provenance: provenanceDuLien(p, lienDe(p, ref, l.cible)!) });
+      }
+    });
+    for (const r of recus) o.appliquerLien(r.cle, r.valeur, r.provenance);
+    if (recus.length) await enregistrer();
+  }
+
+  /** Boite de choix des sorties a lier au groupe `g`, avec un facteur par source. */
+  function choisirSources(g: GroupeCharges): void {
+    const ref = refCourante();
+    if (!projet || !ref) return;
+    const choix = sortiesProposees(projet, ref, g.unite);
+    const actuel = lienDe(projet, ref, g.cle);
+    const deja = (x: { calcul: string; feuille: string; sortie: { cle: string } }) =>
+      actuel?.sources.find((s) => s.calcul === x.calcul && s.feuille === x.feuille && s.sortie === x.sortie.cle);
+    const lignes = choix.length
+      ? choix
+          .map((x, i) => {
+            const s = deja(x);
+            const valeurs = Object.entries(x.sortie.parAction).map(([k, v]) => `${k} ${v.toLocaleString(langueCourante() === 'en' ? 'en-GB' : 'fr-FR')}`).join(' · ');
+            return `<div class="af-source"><label class="af-coche"><input type="checkbox" name="s${i}"${s ? ' checked' : ''}>
+              ${ech(x.provenance)} › ${ech(x.sortie.libelle)} <span class="af-valeurs">${ech(valeurs)} ${ech(x.sortie.unite)}</span></label>
+              <label class="af-facteur">× <input name="f${i}" type="number" step="any" value="${s ? s.facteur : 1}"></label></div>`;
+          })
+          .join('')
+      : `<p>${T(`Aucune sortie en ${g.unite} dans le projet. Ouvrez d’abord la feuille qui la produit (une poutre, un mur…).`, `No output in ${g.unite} in the project. First open the sheet that produces it (a beam, a wall…).`)}</p>`;
+    const d = boite(
+      doc,
+      `<form method="dialog"><p><strong>${ech(g.libelle)}</strong> (${ech(g.unite)}) ${T('reçu de', 'received from')} :</p>${lignes}
+       <div class="af-boutons">${ANNULER()}${choix.length ? `<button value="oui" class="af-principal">${T('Lier', 'Link')}</button>` : ''}</div></form>`
+    );
+    d.addEventListener('close', async () => {
+      if (d.returnValue !== 'oui') return;
+      const f = d.querySelector('form') as HTMLFormElement;
+      const retenues = choix
+        .map((x, i) => ({ x, coche: (f.elements.namedItem(`s${i}`) as HTMLInputElement).checked, facteur: Number((f.elements.namedItem(`f${i}`) as HTMLInputElement).value) }))
+        .filter((r) => r.coche)
+        .map((r) => ({ calcul: r.x.calcul, feuille: r.x.feuille, sortie: r.x.sortie.cle, facteur: r.facteur }));
+      let valeur: ParAction = {};
+      let provenance: string[] = [];
+      const ok = await modifier((p) => {
+        if (retenues.length === 0) {
+          delier(p, ref, g.cle);
+          return;
+        }
+        valeur = lier(p, ref, g.cle, g.unite, retenues);
+        provenance = provenanceDuLien(p, lienDe(p, ref, g.cle)!);
+      });
+      if (ok && retenues.length) {
+        o.appliquerLien?.(g.cle, valeur, provenance);
+        await enregistrer();
+      }
+    });
+  }
+
+  /** Ligne des charges recues : un bouton par groupe, avec la provenance des groupes lies. */
+  function ligneDesLiens(): string {
+    const ref = refCourante();
+    if (!projet || !ref || !o.groupes?.length) return '';
+    const items = o.groupes.map((g) => {
+      const l = lienDe(projet as Projet, ref, g.cle);
+      if (!l) return `<button data-af-lier="${ech(g.cle)}" title="${T('Recevoir ces charges d’une autre feuille du projet', 'Receive these loads from another sheet of the project')}">⇠ ${ech(g.libelle)}…</button>`;
+      const etat = etatLien(projet as Projet, l);
+      const marque = etat === 'a-jour' ? '' : etat === 'perime' ? ` <span class="af-v-perime">${T('à actualiser', 'to update')}</span>` : ` <span class="af-v-alerte">${T('source supprimée', 'source deleted')}</span>`;
+      return `<span class="af-lien">⇠ ${ech(g.libelle)} : ${provenanceDuLien(projet as Projet, l).map(ech).join(' + ')}${marque}
+        <button data-af-lier="${ech(g.cle)}">${T('Modifier', 'Edit')}</button><button data-af-delier="${ech(g.cle)}">${T('Délier', 'Unlink')}</button></span>`;
+    });
+    return `<div class="af-liens">${T('Charges reçues', 'Received loads')} : ${items.join(' ')}</div>`;
   }
 
   /** Les autres calculs du projet, toutes apps confondues, pour y aller d'un clic. */
@@ -361,6 +482,7 @@ export function brancherFeuilles(o: OptionsFeuilles): BarreFeuilles {
     majAdresse();
     chargerFeuille();
     dessiner();
+    await recevoirLiens();
   }
 
   /* -------------------------------------------------------------- */
@@ -389,7 +511,7 @@ export function brancherFeuilles(o: OptionsFeuilles): BarreFeuilles {
         const origine = x.origine ? c.feuilles.find((y) => y.id === x.origine)?.nom : null;
         return `<button class="af-onglet${x.statut === 'etude' ? ' af-etude' : ''}" role="tab" aria-selected="${x.id === f.id}" data-af-feuille="${ech(x.id)}"
           title="${x.statut === 'justifier' ? T('À justifier : part dans la note', 'To justify: goes into the report') : T('Étude : hors note', 'Study: not in the report')}">
-          ${pastille(verdictDeFeuille(c, x.id))}${ech(x.nom)}${origine ? `<span class="af-origine">← ${ech(origine)}</span>` : ''}</button>`;
+          ${pastille(projet && aRecalculer(projet, { calcul: c.id, feuille: x.id }) ? 'perime' : verdictDeFeuille(c, x.id))}${ech(x.nom)}${origine ? `<span class="af-origine">← ${ech(origine)}</span>` : ''}</button>`;
       })
       .join('');
     const propres = champsSurcharges(c, f.id);
@@ -416,7 +538,7 @@ export function brancherFeuilles(o: OptionsFeuilles): BarreFeuilles {
           ${f.origine ? `<button data-af="detacher" title="${T('La feuille ne suit plus son origine', 'The sheet stops following its origin')}">${T('Détacher', 'Detach')}</button>` : ''}
           <button data-af="supprimer" class="af-danger">${T('Supprimer la feuille', 'Delete sheet')}</button>
           <button data-af="sortir">${T('Quitter le projet', 'Leave the project')}</button>
-        </div>${ligneOrigine}</div>`;
+        </div>${ligneOrigine}${ligneDesLiens()}</div>`;
     o.marquer?.(propres);
   }
 
@@ -566,6 +688,19 @@ export function brancherFeuilles(o: OptionsFeuilles): BarreFeuilles {
       })();
       return;
     }
+    const lierB = cible.closest<HTMLElement>('[data-af-lier]');
+    if (lierB) {
+      const g = o.groupes?.find((x) => x.cle === lierB.dataset.afLier);
+      if (g) void enregistrer().then(() => choisirSources(g));
+      return;
+    }
+    const delierB = cible.closest<HTMLElement>('[data-af-delier]');
+    if (delierB) {
+      const ref = refCourante();
+      const k = delierB.dataset.afDelier as string;
+      if (ref) void modifier((p) => void delier(p, ref, k));
+      return;
+    }
     const b = cible.closest<HTMLElement>('[data-af]');
     if (b) void agir(b.dataset.af as string);
   });
@@ -579,6 +714,7 @@ export function brancherFeuilles(o: OptionsFeuilles): BarreFeuilles {
       projet = p;
       chargerFeuille();
       dessiner();
+      void recevoirLiens();
     });
   });
   fen.addEventListener('pagehide', () => void enregistrer());
@@ -613,6 +749,7 @@ export function brancherFeuilles(o: OptionsFeuilles): BarreFeuilles {
     }
     pret = true;
     dessiner();
+    await recevoirLiens();
   })();
 
   return {
@@ -624,5 +761,11 @@ export function brancherFeuilles(o: OptionsFeuilles): BarreFeuilles {
     dansUnProjet: () => feuilleId !== null,
     enregistrer,
     cartouche: () => (projet && calculId && feuilleId ? cartoucheDuProjet(projet, calculId, feuilleId) : null),
+    lien(cle) {
+      const ref = refCourante();
+      const l = projet && ref ? lienDe(projet, ref, cle) : null;
+      if (!projet || !l) return null;
+      return { valeur: { ...l.valeur } as ParAction, provenance: provenanceDuLien(projet, l), etat: etatLien(projet, l) };
+    },
   };
 }

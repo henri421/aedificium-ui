@@ -132,6 +132,26 @@ fiche 11.2). C'est le cœur pur ; le bouton « ⇠ » de la barre des feuilles v
 - **Source supprimée** : la dernière valeur appliquée reste, figée. `provenanceDuLien` le dit
   dans la note.
 
+**Dans la barre des feuilles (v1.20.0).** Trois options de `brancherFeuilles` suffisent à une app :
+
+```ts
+brancherFeuilles({
+  …,
+  sorties: () => [{ cle: 'R_B', libelle: 'Réaction appui B', unite: 'kN', parAction: { G: 100, Q_B: 40 } }],
+  groupes: [{ cle: 'N_tete', libelle: 'Charges en tête', unite: 'kN' }],
+  appliquerLien: (cle, valeur, provenance) => { /* ranger valeur dans le groupe, recalculer */ },
+});
+```
+
+- `sorties` est relu à chaque enregistrement et publié dans le projet.
+- `groupes` fait apparaître le bouton « ⇠ » sous la barre. On y coche une ou plusieurs sorties
+  du projet, de même unité, chacune avec un facteur.
+- `appliquerLien` reçoit la somme, par action. La barre l'appelle à la liaison et à chaque
+  ouverture ou retour sur la feuille, si bien qu'un poteau suit la poutre qui le charge.
+- Un onglet dont une source a changé porte la pastille « périmé ».
+- `barre.lien(cle)` donne la valeur, la provenance et l'état du lien, à afficher dans l'app et
+  dans sa note.
+
 ## Utilisation
 
 Dépendance Git épinglée sur une étiquette, en `devDependencies` : Vite
