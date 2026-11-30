@@ -30,6 +30,8 @@ export {
   LIGNES_PAR_PAGE_XLSX,
   classeurDeCalcul,
   nomDeFichierXlsx,
+  nomLuCommeReference,
+  nomsSursXlsx,
   verifierGabaritXlsx,
   type CartoucheXlsx,
   type ClasseurCalcul,

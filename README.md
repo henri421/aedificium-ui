@@ -79,6 +79,10 @@ vérifications. La mise en page vit ici :
   sauts de page entre les groupes ;
 - aucun texte d'explication.
 
+Un nom qu'Excel lirait comme une référence de cellule, en anglais (A1, R1C1) ou en français
+(L1C1 : « L », « l », « c1_F »...), est renommé `v_<nom>` dans les lignes et les formules
+(`nomsSursXlsx`, `nomLuCommeReference`) : sans cela, Excel en français refuse d'ouvrir le classeur.
+
 Le générateur refuse, en nommant la fautive :
 - une fonction hors de `FONCTIONS_XLSX_PERMISES` ;
 - un nom inconnu ;

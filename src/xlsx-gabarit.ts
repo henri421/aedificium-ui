@@ -306,7 +306,46 @@ const decimales = (d: number | undefined): number => {
 
 const NOM_VALIDE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const REFERENCE_A1 = /^[A-Za-z]{1,3}[0-9]+$/;
-const REFERENCE_L1C1 = /^[RrCc][0-9]*([RrCc][0-9]*)?$/;
+/** R1C1 anglais et L1C1 francais : Excel refuse « L », « LC1 », mais aussi tout nom qui commence par R1, C1 ou L1 (« c1_F »). */
+const REFERENCE_L1C1 = /^[RrCcLl][0-9]*([RrCcLl][0-9]*)?$|^[RrCcLl][0-9]+/;
+
+/** Vrai si Excel (en anglais ou en francais) lirait ce nom comme une reference de cellule. */
+export function nomLuCommeReference(nom: string): boolean {
+  return REFERENCE_A1.test(nom) || REFERENCE_L1C1.test(nom);
+}
+
+/**
+ * Renomme en v_<nom> les noms qu'Excel lirait comme une reference de cellule
+ * (« L », « l », « c1_F »...), dans les lignes et dans toutes les formules :
+ * les apps gardent leurs noms courts, le classeur s'ouvre dans toutes les langues d'Excel.
+ */
+export function nomsSursXlsx(c: ClasseurCalcul): ClasseurCalcul {
+  const tous = new Set<string>();
+  for (const g of c.donnees) for (const l of g.lignes) if (l.nom !== undefined) tous.add(l.nom.toLowerCase());
+  for (const g of c.calcul) for (const l of g.lignes) tous.add(l.nom.toLowerCase());
+  const carte = new Map<string, string>();
+  const sur = (n: string): string => {
+    if (!nomLuCommeReference(n)) return n;
+    const deja = carte.get(n);
+    if (deja !== undefined) return deja;
+    let r = `v_${n}`;
+    while (tous.has(r.toLowerCase())) r = `v_${r}`;
+    tous.add(r.toLowerCase());
+    carte.set(n, r);
+    return r;
+  };
+  const donnees = c.donnees.map((g) => ({ ...g, lignes: g.lignes.map((l) => (l.nom === undefined ? l : { ...l, nom: sur(l.nom) })) }));
+  const calcul = c.calcul.map((g) => ({ ...g, lignes: g.lignes.map((l) => ({ ...l, nom: sur(l.nom) })) }));
+  if (carte.size === 0) return c;
+  const f = (formule: string): string =>
+    formule.replace(/\b[A-Za-z_][A-Za-z0-9_]*\b(?!\s*\()/g, (id) => carte.get(id) ?? id);
+  return {
+    ...c,
+    donnees,
+    calcul: calcul.map((g) => ({ ...g, lignes: g.lignes.map((l) => (l.formule === undefined ? l : { ...l, formule: f(l.formule) })) })),
+    verifications: c.verifications.map((v) => ({ ...v, sollicitation: f(v.sollicitation), resistance: f(v.resistance) })),
+  };
+}
 
 function controlerNom(nom: string, vus: Set<string>): void {
   if (!NOM_VALIDE.test(nom)) throw new Error(`Classeur : le nom « ${nom} » n'est pas un nom Excel valide (lettres, chiffres, _).`);
@@ -651,7 +690,8 @@ const RELS_CLASSEUR =
  * hors des regles (fonction non permise, nom inconnu, renvoi hors de la
  * feuille, chaine) ou une valeur non finie.
  */
-export function classeurDeCalcul(c: ClasseurCalcul): Uint8Array {
+export function classeurDeCalcul(entree: ClasseurCalcul): Uint8Array {
+  const c = nomsSursXlsx(entree);
   controler(c);
   const langue = langueCourante();
   const { feuille, xml } = feuilleXml(c, langue);

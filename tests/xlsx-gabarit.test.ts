@@ -14,6 +14,8 @@ import {
   definirLangue,
   lireZipSansCompression,
   nomDeFichierXlsx,
+  nomLuCommeReference,
+  nomsSursXlsx,
   verifierGabaritXlsx,
   zipSansCompression,
   type ClasseurCalcul,
@@ -417,10 +419,8 @@ describe('controles du generateur', () => {
     const v = { ...c.verifications[0], resistance: 'v_Rdi_inconnu' };
     expect(() => classeurDeCalcul({ ...c, verifications: [v] })).toThrow(/v_Rdi_inconnu/);
   });
-  it('refuse un nom invalide pour Excel ou en double', () => {
-    expect(() => classeurDeCalcul(avecCalcul('1', 'c'))).toThrow(/c/);
-    expect(() => classeurDeCalcul(avecCalcul('1', 'R'))).toThrow();
-    expect(() => classeurDeCalcul(avecCalcul('1', 'A1'))).toThrow(/A1/);
+  it('refuse un nom invalide pour Excel ou en double ; un nom lu comme reference est renomme en v_', () => {
+    for (const n of ['c', 'R', 'A1', 'L']) expect(verifierGabaritXlsx(classeurDeCalcul(avecCalcul('1', n)))).toEqual([]);
     expect(() => classeurDeCalcul(avecCalcul('1', 'f ck'))).toThrow();
     expect(() => classeurDeCalcul(avecCalcul('1', 'f_ck'))).toThrow(/f_ck/);
   });
@@ -535,5 +535,30 @@ describe('valeurs figees (v1.17.0)', () => {
   });
   it('le gabarit reste conforme', () => {
     expect(verifierGabaritXlsx(classeurDeCalcul(fige()))).toEqual([]);
+  });
+});
+
+describe('noms lus comme references (Excel en francais : L1C1)', () => {
+  it('L, l, LC1, c1_F, R1_x, A1 sont des references ; L_x, R_s1, c_fr, AB12_x non', () => {
+    for (const n of ['L', 'l', 'LC', 'LC1', 'L1C', 'c1', 'c1_F', 'C1x', 'R1_x', 'R1', 'A1', 'Rx1']) expect(nomLuCommeReference(n)).toBe(true);
+    for (const n of ['L_x', 'Lx', 'LCx', 'R_s1', 'c_fr', 'c_o', 'AB12_x', 'A1x', 'v_L']) expect(nomLuCommeReference(n)).toBe(false);
+  });
+  it('renomme en v_ dans les lignes et les formules, sans toucher aux fonctions ; le classeur passe le gabarit', () => {
+    const c = classeurExemple();
+    const g = c.donnees[0]!;
+    const d = { ...c, donnees: [{ ...g, lignes: [...g.lignes, { grandeur: 'Longueur', symbole: 'L', nom: 'L', valeur: 2, unite: 'm' }] }, ...c.donnees.slice(1)] };
+    const k = d.calcul[0]!;
+    const e: ClasseurCalcul = { ...d, calcul: [{ ...k, lignes: [...k.lignes, { grandeur: 'Double', symbole: 'c1', nom: 'c1_F', formule: 'MAX(L,1)*2', valeur: 4, unite: 'm' }] }, ...d.calcul.slice(1)] };
+    const s = nomsSursXlsx(e);
+    const noms = [...s.donnees, ...s.calcul].flatMap((x) => x.lignes.map((l) => l.nom));
+    expect(noms).toContain('v_L');
+    expect(noms).toContain('v_c1_F');
+    expect(noms).not.toContain('L');
+    expect(s.calcul[0]!.lignes.at(-1)!.formule).toBe('MAX(v_L,1)*2');
+    expect(verifierGabaritXlsx(classeurDeCalcul(e))).toEqual([]);
+  });
+  it('sans nom fautif, le classeur est rendu tel quel', () => {
+    const c = classeurExemple();
+    expect(nomsSursXlsx(c)).toBe(c);
   });
 });
