@@ -54,6 +54,11 @@ describe('annexes nationales', () => {
     expect(ANNEXE_LU_VERIFIEE).toBe(false);
   });
 
+  it('poteaux, 9.5 : phi_min = 12 mm et s_cl,tmax a 15 phi (releves dans une note SCIA, a verifier)', () => {
+    expect(AN_LU['EN 1992-1-1'].phi_min_long).toEqual({ valeur: 12, clause: '9.5.2(1)' });
+    expect(AN_LU['EN 1992-1-1'].k_sclt).toEqual({ valeur: 15, clause: '9.5.3(3)' });
+  });
+
   it('valeurLu : ecart connu applique, sinon valeur recommandee reprise avec source LU', () => {
     const rec = { valeur: 1.0, source: 'EN 1992-1-1:2004, valeur recommandée, §3.1.6(1)P' };
     expect(valeurLu('EN 1992-1-1', 'alpha_cc', rec, '3.1.6(1)P')).toEqual({

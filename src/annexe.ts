@@ -31,10 +31,14 @@ export interface ValeurLu {
  * Ecarts a la valeur recommandee, par partie d'Eurocode puis par cle de parametre.
  * Tout parametre absent garde la valeur recommandee (presumee retenue).
  * alpha_cc = 0,85 : indique par l'utilisateur le 17/11/2026, a verifier.
+ * phi_min_long = 12 mm et k_sclt = 15 : releves le 01/12/2026 dans une note de calcul SCIA Engineer
+ * qui cite l'AN-LU:2011-09, a verifier sur le texte.
  */
 export const AN_LU: Record<string, Record<string, ValeurLu>> = {
   'EN 1992-1-1': {
     alpha_cc: { valeur: 0.85, clause: '3.1.6(1)P' },
+    phi_min_long: { valeur: 12, clause: '9.5.2(1)' },
+    k_sclt: { valeur: 15, clause: '9.5.3(3)' },
   },
 };
 
