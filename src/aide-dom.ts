@@ -79,7 +79,7 @@ export function libelleDuChamp(champ: Element): Element | null {
   if (dansLabel) return dansLabel;
   // Libelle frere dans le meme conteneur hors tableau (ligne « libelle, G, Q »), v1.24.3.
   if (!champ.closest('td, th')) {
-    const frere = champ.parentElement?.querySelector(':scope > [data-aide]');
+    const frere = champ.parentElement?.querySelector(':scope > [data-aide]:not(legend)');
     if (frere) return frere;
   }
   // En-tete de ligne : `th`, ou premiere cellule `td` qui porte le libelle (v1.24.1).

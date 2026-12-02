@@ -31,7 +31,7 @@ function monter(): { racine: HTMLElement; fermer(): void } {
     <table><tr><td data-aide="H">V (kN)</td><td><input id="v"></td></tr></table>
     <table><thead><tr><th data-aide="kDelta">k</th><th>sans aide</th></tr></thead><tbody><tr><td><input id="col1"></td><td><input id="col2"></td></tr></tbody></table>
     <div class="trois"><span data-aide="H">H (kN)</span><input id="hg"><input id="hq"></div>
-    <div><input id="libre"></div></fieldset></form><p id="dehors">dehors</p>`;
+    <input id="libre"></fieldset></form><p id="dehors">dehors</p>`;
   const racine = document.getElementById('f') as HTMLElement;
   const b = brancherAides(racine, (cle) => TEXTES[cle], { delai: 0 });
   detacher = b.detacher;
