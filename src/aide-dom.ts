@@ -66,7 +66,7 @@ function injecterStyle(doc: Document): void {
 
 /**
  * Libelle a aide d'un champ : un ancetre `[data-aide]`, sinon le `[data-aide]`
- * de son `<label>`, sinon la cellule de libelle `[data-aide]` de sa ligne de tableau,
+ * de son `<label>`, sinon un libelle frere `[data-aide]` du meme conteneur, sinon la cellule de libelle `[data-aide]` de sa ligne de tableau,
  * sinon l'en-tete `[data-aide]` de sa colonne.
  * L'aide d'un `<legend>` ne se montre qu'au survol : elle n'est pas celle de
  * chaque champ du groupe.
@@ -77,6 +77,11 @@ export function libelleDuChamp(champ: Element): Element | null {
   const label = champ.closest('label');
   const dansLabel = label?.querySelector('[data-aide]');
   if (dansLabel) return dansLabel;
+  // Libelle frere dans le meme conteneur hors tableau (ligne « libelle, G, Q »), v1.24.3.
+  if (!champ.closest('td, th')) {
+    const frere = champ.parentElement?.querySelector(':scope > [data-aide]');
+    if (frere) return frere;
+  }
   // En-tete de ligne : `th`, ou premiere cellule `td` qui porte le libelle (v1.24.1).
   const ligne = champ.closest('tr')?.querySelector('th[data-aide], td[data-aide]');
   if (ligne) return ligne;

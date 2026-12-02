@@ -30,7 +30,8 @@ function monter(): { racine: HTMLElement; fermer(): void } {
     <table><tr><th scope="row" data-aide="kDelta">k</th><td><input id="k1"></td><td><input id="k2"></td></tr></table>
     <table><tr><td data-aide="H">V (kN)</td><td><input id="v"></td></tr></table>
     <table><thead><tr><th data-aide="kDelta">k</th><th>sans aide</th></tr></thead><tbody><tr><td><input id="col1"></td><td><input id="col2"></td></tr></tbody></table>
-    <input id="libre"></fieldset></form><p id="dehors">dehors</p>`;
+    <div class="trois"><span data-aide="H">H (kN)</span><input id="hg"><input id="hq"></div>
+    <div><input id="libre"></div></fieldset></form><p id="dehors">dehors</p>`;
   const racine = document.getElementById('f') as HTMLElement;
   const b = brancherAides(racine, (cle) => TEXTES[cle], { delai: 0 });
   detacher = b.detacher;
@@ -146,6 +147,7 @@ describe('brancherAides', () => {
     expect(libelleDuChamp(el('#v'))?.getAttribute('data-aide')).toBe('H');
     expect(libelleDuChamp(el('#col1'))?.getAttribute('data-aide')).toBe('kDelta');
     expect(libelleDuChamp(el('#col2'))).toBeNull();
+    expect(libelleDuChamp(el('#hq'))?.getAttribute('data-aide')).toBe('H');
     expect(libelleDuChamp(el('#libre'))).toBeNull();
   });
 
