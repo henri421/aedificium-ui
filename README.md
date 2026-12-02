@@ -162,7 +162,7 @@ brancherFeuilles({
 ## Infobulles d'aide et colonnes redimensionnables (v1.24.0)
 
 **Infobulles** (`src/aide.ts`, `src/aide-dom.ts`). L'app pose `data-aide="<cle>"` sur le
-libellé d'un champ (`<span>` d'un `<label>`, cellule de libellé `<th>` ou `<td>` d'une ligne de tableau (v1.24.1), `<legend>`) et
+libellé d'un champ (`<span>` d'un `<label>`, cellule de libellé `<th>` ou `<td>` d'une ligne de tableau (v1.24.1), en-tête de colonne (v1.24.2), `<legend>`) et
 appelle une fois `brancherAides(racine, (cle) => texteHtml | undefined)`. Le texte vient du
 dictionnaire de l'app, traduit : les tests anglais le contrôlent. Une seule bulle, en
 `position: fixed`, sans événements de pointeur, posée sous le libellé (au-dessus s'il manque
