@@ -28,6 +28,7 @@ function monter(): { racine: HTMLElement; fermer(): void } {
     <label class="coche"><input id="c" type="checkbox"> <span data-aide="phasage">Calcul phasé</span></label>
     <label><span data-aide="inconnue">Sans texte</span><input id="x"></label>
     <table><tr><th scope="row" data-aide="kDelta">k</th><td><input id="k1"></td><td><input id="k2"></td></tr></table>
+    <table><tr><td data-aide="H">V (kN)</td><td><input id="v"></td></tr></table>
     <input id="libre"></fieldset></form><p id="dehors">dehors</p>`;
   const racine = document.getElementById('f') as HTMLElement;
   const b = brancherAides(racine, (cle) => TEXTES[cle], { delai: 0 });
@@ -141,6 +142,7 @@ describe('brancherAides', () => {
     expect(libelleDuChamp(el('#h'))?.getAttribute('data-aide')).toBe('H');
     expect(libelleDuChamp(el('#c'))?.getAttribute('data-aide')).toBe('phasage');
     expect(libelleDuChamp(el('#k1'))?.getAttribute('data-aide')).toBe('kDelta');
+    expect(libelleDuChamp(el('#v'))?.getAttribute('data-aide')).toBe('H');
     expect(libelleDuChamp(el('#libre'))).toBeNull();
   });
 
