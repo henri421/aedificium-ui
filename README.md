@@ -159,6 +159,28 @@ brancherFeuilles({
 - `barre.lien(cle)` donne la valeur, la provenance et l'état du lien, à afficher dans l'app et
   dans sa note.
 
+## Infobulles d'aide et colonnes redimensionnables (v1.24.0)
+
+**Infobulles** (`src/aide.ts`, `src/aide-dom.ts`). L'app pose `data-aide="<cle>"` sur le
+libellé d'un champ (`<span>` d'un `<label>`, `<th scope="row">` d'un tableau, `<legend>`) et
+appelle une fois `brancherAides(racine, (cle) => texteHtml | undefined)`. Le texte vient du
+dictionnaire de l'app, traduit : les tests anglais le contrôlent. Une seule bulle, en
+`position: fixed`, sans événements de pointeur, posée sous le libellé (au-dessus s'il manque
+de place), jamais sur le champ :
+
+- souris : survol du libellé (250 ms) ;
+- clavier : le focus d'un champ montre l'aide de son libellé, `Échap` la ferme ;
+- tactile : un toucher sur le libellé ouvre ou ferme l'aide sans activer le champ.
+
+`clesDAide(html)` liste les clés d'une page, pour vérifier que chacune a son texte.
+
+**Colonnes** (`src/colonnes.ts`, `src/colonnes-dom.ts`).
+`brancherColonnes(grille, { cle, minimums, actifSi, libelle })` pose des poignées
+(`role="separator"`) dans les gouttières d'une grille CSS existante. Glisser, ou flèches au
+clavier (Maj : grand pas) ; double-clic ou `Entrée` : largeurs par défaut. Les largeurs se
+gardent en fractions dans `localStorage` (`aedificium.colonnes.<cle>`, en `try/catch`). Hors
+de `actifSi` (écran étroit), rien n'est appliqué : la mise en page de l'app reste seule.
+
 ## Utilisation
 
 Dépendance Git épinglée sur une étiquette, en `devDependencies` : Vite

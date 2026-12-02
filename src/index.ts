@@ -151,3 +151,9 @@ export {
   type EtatLien, type EtatSource, type RefFeuille, type SortieDuProjet,
 } from './liens';
 export type { LienCharges, SortiePubliee, SourceLien } from './projets';
+export { clesDAide, placerBulle, type RectAide, type TailleAide } from './aide';
+export { STYLE_AIDE, brancherAides, libelleDuChamp } from './aide-dom';
+export {
+  PAS_COLONNE, PAS_COLONNE_LARGE, deplacerFrontiere, gabaritColonnes, lireFractions, pistesCalculees, positionsDesPoignees, versFractions,
+} from './colonnes';
+export { STYLE_COLONNES, brancherColonnes, cleColonnes, type MesureGrille, type OptionsColonnes } from './colonnes-dom';
